@@ -1,0 +1,6 @@
+{
+  "name": "Atelier Solène",
+  "description": "Interactive 3D wedding photography gallery pavilion with curated fine-art wedding collections, cross-device touch and pointer navigation, EXIF inspection, and date inquiries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
