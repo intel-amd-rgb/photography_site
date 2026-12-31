@@ -32,28 +32,28 @@ export function createGalleryFloorTextures(maxAnisotropy: number): FloorTextureS
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d')!;
 
-  // Base dark honed slate / obsidian marble
-  aCtx.fillStyle = '#17161a';
+  // Base bright gallery white Carrara marble
+  aCtx.fillStyle = '#f5f5f3';
   aCtx.fillRect(0, 0, size, size);
 
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, size, size);
 
-  rCtx.fillStyle = '#707070';
+  rCtx.fillStyle = '#a8a8a8';
   rCtx.fillRect(0, 0, size, size);
 
   const cx = size / 2;
   const cy = size / 2;
 
-  // Radial marble tone gradient
+  // Radial white stone gradient
   const radGrad = aCtx.createRadialGradient(cx, cy, 20, cx, cy, size * 0.5);
-  radGrad.addColorStop(0, '#242228');
-  radGrad.addColorStop(0.45, '#19181d');
-  radGrad.addColorStop(1, '#0e0d10');
+  radGrad.addColorStop(0, '#fcfcfb');
+  radGrad.addColorStop(0.5, '#f2f2ef');
+  radGrad.addColorStop(1, '#e8e8e4');
   aCtx.fillStyle = radGrad;
   aCtx.fillRect(0, 0, size, size);
 
-  // Subtle organic mineral veins
+  // Delicate monochrome mineral veins
   aCtx.save();
   for (let v = 0; v < 42; v++) {
     let x = createNoiseValue(v, 1, 3) * size;
@@ -72,12 +72,12 @@ export function createGalleryFloorTextures(maxAnisotropy: number): FloorTextureS
       bCtx.lineTo(x, y);
     }
 
-    const alpha = 0.03 + createNoiseValue(v, 5, 23) * 0.045;
-    aCtx.strokeStyle = `rgba(215, 205, 190, ${alpha})`;
-    aCtx.lineWidth = 1 + createNoiseValue(v, 6, 29) * 2.2;
+    const alpha = 0.04 + createNoiseValue(v, 5, 23) * 0.05;
+    aCtx.strokeStyle = `rgba(30, 30, 28, ${alpha})`;
+    aCtx.lineWidth = 1 + createNoiseValue(v, 6, 29) * 2.0;
     aCtx.stroke();
 
-    bCtx.strokeStyle = `rgba(165, 165, 165, ${alpha * 1.8})`;
+    bCtx.strokeStyle = `rgba(140, 140, 140, ${alpha * 1.6})`;
     bCtx.lineWidth = 1.5;
     bCtx.stroke();
   }
@@ -88,19 +88,19 @@ export function createGalleryFloorTextures(maxAnisotropy: number): FloorTextureS
   ringRadii.forEach((r, idx) => {
     aCtx.beginPath();
     aCtx.arc(cx, cy, r, 0, Math.PI * 2);
-    aCtx.strokeStyle = idx === 1 || idx === 3 ? 'rgba(201, 166, 107, 0.35)' : 'rgba(255, 255, 255, 0.06)';
-    aCtx.lineWidth = idx === 1 || idx === 3 ? 2.5 : 1.5;
+    aCtx.strokeStyle = idx === 1 || idx === 3 ? 'rgba(15, 15, 15, 0.22)' : 'rgba(15, 15, 15, 0.07)';
+    aCtx.lineWidth = idx === 1 || idx === 3 ? 2.2 : 1.2;
     aCtx.stroke();
 
     bCtx.beginPath();
     bCtx.arc(cx, cy, r, 0, Math.PI * 2);
-    bCtx.strokeStyle = '#484848';
+    bCtx.strokeStyle = '#606060';
     bCtx.lineWidth = 3;
     bCtx.stroke();
 
     rCtx.beginPath();
     rCtx.arc(cx, cy, r, 0, Math.PI * 2);
-    rCtx.strokeStyle = idx === 1 || idx === 3 ? '#2c2c2c' : '#b8b8b8';
+    rCtx.strokeStyle = idx === 1 || idx === 3 ? '#555555' : '#c4c4c4';
     rCtx.lineWidth = 3;
     rCtx.stroke();
   });
@@ -116,27 +116,27 @@ export function createGalleryFloorTextures(maxAnisotropy: number): FloorTextureS
     aCtx.beginPath();
     aCtx.moveTo(x1, y1);
     aCtx.lineTo(x2, y2);
-    aCtx.strokeStyle = 'rgba(245, 242, 235, 0.05)';
-    aCtx.lineWidth = 1.5;
+    aCtx.strokeStyle = 'rgba(10, 10, 10, 0.06)';
+    aCtx.lineWidth = 1.2;
     aCtx.stroke();
 
     bCtx.beginPath();
     bCtx.moveTo(x1, y1);
     bCtx.lineTo(x2, y2);
-    bCtx.strokeStyle = '#555555';
+    bCtx.strokeStyle = '#686868';
     bCtx.lineWidth = 2;
     bCtx.stroke();
   }
 
-  // Fine stone grain sparkle
-  for (let i = 0; i < 6500; i++) {
+  // Fine mineral grain
+  for (let i = 0; i < 5500; i++) {
     const gx = Math.floor(createNoiseValue(i, 1, 41) * size);
     const gy = Math.floor(createNoiseValue(i, 2, 43) * size);
-    const shade = 20 + Math.floor(createNoiseValue(i, 3, 47) * 35);
-    aCtx.fillStyle = `rgba(${shade}, ${shade}, ${shade + 4}, 0.16)`;
+    const shade = 215 + Math.floor(createNoiseValue(i, 3, 47) * 30);
+    aCtx.fillStyle = `rgba(${shade}, ${shade}, ${shade}, 0.18)`;
     aCtx.fillRect(gx, gy, 2, 2);
 
-    const rShade = 72 + Math.floor(createNoiseValue(i, 4, 53) * 80);
+    const rShade = 120 + Math.floor(createNoiseValue(i, 4, 53) * 80);
     rCtx.fillStyle = `rgb(${rShade}, ${rShade}, ${rShade})`;
     rCtx.fillRect(gx, gy, 2, 2);
   }
@@ -222,30 +222,26 @@ export function createPlaqueTexture(
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
 
-  // Dark anodized brass plate
-  const grad = ctx.createLinearGradient(0, 0, width, height);
-  grad.addColorStop(0, '#1e1c1a');
-  grad.addColorStop(0.5, '#26231f');
-  grad.addColorStop(1, '#191714');
-  ctx.fillStyle = grad;
+  // Crisp gallery white museum plaque with jet black typography
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle brass hairline border
-  ctx.strokeStyle = 'rgba(201, 166, 107, 0.55)';
-  ctx.lineWidth = 3;
+  // Subtle hairline border
+  ctx.strokeStyle = '#0a0a0a';
+  ctx.lineWidth = 2;
   ctx.strokeRect(4, 4, width - 8, height - 8);
 
   // Index + title
-  ctx.fillStyle = '#c9a66b';
+  ctx.fillStyle = '#0a0a0a';
   ctx.font = '500 18px "JetBrains Mono", monospace';
   ctx.fillText(indexLabel, 24, 44);
 
-  ctx.fillStyle = '#f5f2eb';
+  ctx.fillStyle = '#0a0a0a';
   ctx.font = '500 28px Georgia, serif';
   ctx.fillText(title, 66, 46);
 
   // Couple subtitle
-  ctx.fillStyle = '#b4aea4';
+  ctx.fillStyle = '#444440';
   ctx.font = '400 19px system-ui, sans-serif';
   ctx.fillText(couple, 66, 80);
 
@@ -274,35 +270,33 @@ export function createChapterTitleTexture(
 
   ctx.clearRect(0, 0, width, height);
 
-  // Subtle top hairline rule with antique gold center numeral + event type
+  // Crisp monochrome header kicker
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   const kicker = `${indexLabel}  ·  ${eventType.toUpperCase()}`;
-  ctx.font = '500 26px "JetBrains Mono", monospace';
-  ctx.fillStyle = '#c9a66b';
+  ctx.font = '500 24px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#666662';
   ctx.fillText(kicker, width / 2, 54);
 
-  // Soft gold accent rule
-  const ruleW = 140;
+  // Subtle black hairline rule
+  const ruleW = 120;
   const ruleGrad = ctx.createLinearGradient(width / 2 - ruleW, 0, width / 2 + ruleW, 0);
-  ruleGrad.addColorStop(0, 'rgba(201, 166, 107, 0)');
-  ruleGrad.addColorStop(0.5, 'rgba(201, 166, 107, 0.72)');
-  ruleGrad.addColorStop(1, 'rgba(201, 166, 107, 0)');
+  ruleGrad.addColorStop(0, 'rgba(10, 10, 10, 0)');
+  ruleGrad.addColorStop(0.5, 'rgba(10, 10, 10, 0.45)');
+  ruleGrad.addColorStop(1, 'rgba(10, 10, 10, 0)');
   ctx.fillStyle = ruleGrad;
-  ctx.fillRect(width / 2 - ruleW, 82, ruleW * 2, 2);
+  ctx.fillRect(width / 2 - ruleW, 82, ruleW * 2, 1.5);
 
-  // Editorial serif title — auto-fit font size cleanly so long titles never clip
+  // Editorial italic serif title in crisp jet black
   let fontSize = 74;
-  ctx.font = `500 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+  ctx.font = `italic 400 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
   while (ctx.measureText(title).width > width - 64 && fontSize > 44) {
     fontSize -= 4;
-    ctx.font = `500 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+    ctx.font = `italic 400 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
   }
 
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = '#f5f2eb';
+  ctx.fillStyle = '#0a0a0a';
   ctx.fillText(title, width / 2, 144);
 
   const tex = new THREE.CanvasTexture(canvas);

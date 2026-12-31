@@ -123,6 +123,6 @@ test('filterPhotosByCollection and formatFrameConfigSummary work deterministical
   assert.equal(filterPhotosByCollection(items, ['b1'], 'all').length, 3);
   assert.equal(
     formatFrameConfigSummary(DEFAULT_FRAME_CONFIG),
-    'Brushed Brass · Warm Linen (Classic)'
+    'Jet Black · Pure White (Classic)'
   );
 });

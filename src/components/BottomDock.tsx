@@ -12,11 +12,13 @@ import type { InteractionMode } from './GalleryScene3D';
 interface BottomDockProps {
   interactionMode: InteractionMode;
   frameStudioOpen: boolean;
+  monochrome: boolean;
   activeChapterIndex: number;
   totalChapters: number;
   chapterLabel: string;
   onToggleMode: () => void;
   onToggleFrameStudio: () => void;
+  onToggleMonochrome: () => void;
   onStepChapter: (delta: number) => void;
   onResetOrbit: () => void;
   onOpenArchive: () => void;
@@ -25,11 +27,13 @@ interface BottomDockProps {
 export function BottomDock({
   interactionMode,
   frameStudioOpen,
+  monochrome,
   activeChapterIndex,
   totalChapters,
   chapterLabel,
   onToggleMode,
   onToggleFrameStudio,
+  onToggleMonochrome,
   onStepChapter,
   onResetOrbit,
   onOpenArchive,
@@ -37,21 +41,22 @@ export function BottomDock({
   const isOrbit = interactionMode === 'orbit';
 
   return (
-    <div className="fixed bottom-4 left-1/2 z-20 flex w-[min(760px,calc(100vw-24px))] -translate-x-1/2 items-center justify-between gap-2 rounded-sm border border-[#f5f2eb]/16 bg-[#141317]/95 px-2.5 py-2 text-[#f5f2eb] md:px-4">
-      {/* Primary Controls: Orbit Toggle + Live Frame Studio */}
-      <div className="flex items-center gap-1.5 shrink-0">
+    <div className="fixed bottom-4 left-1/2 z-20 flex w-[min(820px,calc(100vw-20px))] -translate-x-1/2 items-center justify-between gap-1 border border-[#d8d8d3] bg-white px-2 py-1.5 text-[#0a0a0a] shadow-[0_12px_36px_rgba(0,0,0,0.06)] sm:gap-2 sm:px-3 sm:py-2 md:px-4">
+      {/* Primary 3D Controls */}
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <button
           type="button"
           onClick={onToggleMode}
           aria-pressed={isOrbit}
-          className={`flex h-9 items-center gap-1.5 rounded-sm px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+          className={`flex h-8 items-center gap-1.5 px-2.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer sm:h-9 sm:px-3 ${
             isOrbit
-              ? 'bg-[#c9a66b] text-[#0c0b0e] hover:bg-[#d8b880]'
-              : 'bg-[#f5f2eb]/12 text-[#f5f2eb] hover:bg-[#c9a66b] hover:text-[#0c0b0e]'
+              ? 'bg-[#0a0a0a] text-white'
+              : 'border border-[#d8d8d3] bg-white text-[#0a0a0a] hover:border-[#0a0a0a]'
           }`}
         >
           {isOrbit ? <MousePointerClick size={14} /> : <Compass size={14} />}
-          <span>{isOrbit ? 'Resume Scroll' : 'Explore in 3D'}</span>
+          <span className="sm:hidden">{isOrbit ? 'Scroll' : '3D'}</span>
+          <span className="hidden sm:inline">{isOrbit ? 'Resume Scroll' : 'Explore in 3D'}</span>
         </button>
 
         <button
@@ -59,24 +64,38 @@ export function BottomDock({
           onClick={onToggleFrameStudio}
           aria-pressed={frameStudioOpen}
           aria-label="Frame Studio"
-          className={`flex h-9 items-center gap-1.5 rounded-sm border px-2.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+          className={`flex h-8 items-center gap-1.5 border px-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer sm:h-9 sm:px-2.5 ${
             frameStudioOpen
-              ? 'border-[#c9a66b] bg-[#c9a66b]/18 text-[#c9a66b]'
-              : 'border-[#f5f2eb]/16 text-[#c9c3b8] hover:border-[#c9a66b] hover:text-[#c9a66b]'
+              ? 'border-[#0a0a0a] bg-[#0a0a0a] text-white'
+              : 'border-[#d8d8d3] text-[#0a0a0a] hover:border-[#0a0a0a]'
           }`}
         >
           <SlidersHorizontal size={13} />
-          <span className="hidden sm:inline">Frame Studio</span>
+          <span className="hidden sm:inline">Frames</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleMonochrome}
+          aria-pressed={monochrome}
+          aria-label={monochrome ? 'Switch 3D frames to color' : 'Switch 3D frames to black and white'}
+          className={`flex h-8 items-center border px-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer sm:h-9 sm:px-2.5 ${
+            monochrome
+              ? 'border-[#0a0a0a] bg-[#0a0a0a] text-white'
+              : 'border-[#d8d8d3] text-[#52524e] hover:border-[#0a0a0a] hover:text-[#0a0a0a]'
+          }`}
+        >
+          <span>{monochrome ? 'B&W' : 'Color'}</span>
         </button>
       </div>
 
-      {/* Current Chapter Indicator */}
-      <p className="hidden min-w-0 truncate text-xs text-[#b4aea4] md:block">
+      {/* Active Chapter Label */}
+      <p className="hidden min-w-0 truncate text-xs text-[#666662] lg:block">
         {isOrbit ? 'Drag to orbit · Scroll or pinch to zoom' : chapterLabel}
       </p>
 
-      {/* Chapter Step / Reset / Archive */}
-      <div className="flex items-center gap-1 shrink-0">
+      {/* Step / Reset / Archive */}
+      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         {!isOrbit ? (
           <>
             <button
@@ -84,11 +103,11 @@ export function BottomDock({
               onClick={() => onStepChapter(-1)}
               disabled={activeChapterIndex <= 0}
               aria-label="Previous chapter"
-              className="flex h-9 w-9 items-center justify-center rounded-sm transition-colors hover:bg-[#f5f2eb]/10 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              className="flex h-8 w-8 items-center justify-center transition-colors hover:bg-[#f2f2ef] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed sm:h-9 sm:w-9"
             >
               <ChevronLeft size={16} />
             </button>
-            <span className="min-w-[44px] text-center font-mono text-xs tabular-nums text-[#c9c3b8]">
+            <span className="min-w-[40px] text-center font-mono text-[11px] tabular-nums text-[#40403c] sm:min-w-[44px] sm:text-xs">
               {String(activeChapterIndex + 1).padStart(2, '0')}/{String(totalChapters).padStart(2, '0')}
             </span>
             <button
@@ -96,7 +115,7 @@ export function BottomDock({
               onClick={() => onStepChapter(1)}
               disabled={activeChapterIndex >= totalChapters - 1}
               aria-label="Next chapter"
-              className="flex h-9 w-9 items-center justify-center rounded-sm transition-colors hover:bg-[#f5f2eb]/10 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              className="flex h-8 w-8 items-center justify-center transition-colors hover:bg-[#f2f2ef] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed sm:h-9 sm:w-9"
             >
               <ChevronRight size={16} />
             </button>
@@ -107,7 +126,7 @@ export function BottomDock({
             onClick={onResetOrbit}
             aria-label="Reset camera angle"
             title="Reset camera angle (R)"
-            className="flex h-9 w-9 items-center justify-center rounded-sm transition-colors hover:bg-[#f5f2eb]/10 cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center transition-colors hover:bg-[#f2f2ef] cursor-pointer sm:h-9 sm:w-9"
           >
             <RotateCcw size={15} />
           </button>
@@ -116,9 +135,9 @@ export function BottomDock({
         <button
           type="button"
           onClick={onOpenArchive}
-          aria-label="Open grid archive"
-          title="Open grid archive"
-          className="flex h-9 w-9 items-center justify-center rounded-sm transition-colors hover:bg-[#f5f2eb]/10 cursor-pointer"
+          aria-label="Open archive"
+          title="Open archive"
+          className="flex h-8 w-8 items-center justify-center transition-colors hover:bg-[#f2f2ef] cursor-pointer sm:h-9 sm:w-9"
         >
           <Grid2x2 size={15} />
         </button>

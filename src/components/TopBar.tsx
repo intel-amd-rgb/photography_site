@@ -1,99 +1,81 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import type { LightingMood } from '../utils/galleryMath';
 
 interface TopBarProps {
-  lightingMood: LightingMood;
-  activeSection: 'gallery' | 'stories' | 'archive' | 'inquire';
   savedCount: number;
-  onNavigate: (section: 'gallery' | 'stories' | 'archive' | 'inquire') => void;
-  onBookDate: () => void;
+  onJumpToSection: (sectionId: string) => void;
+  onOpenArchive: () => void;
+  onInquire: () => void;
 }
 
-export function TopBar({
-  lightingMood,
-  activeSection,
-  savedCount,
-  onNavigate,
-  onBookDate,
-}: TopBarProps) {
+export function TopBar({ savedCount, onJumpToSection, onOpenArchive, onInquire }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isLight = lightingMood === 'daylight';
+  const [scrolled, setScrolled] = useState(false);
 
-  const navItems: { id: 'gallery' | 'stories' | 'archive' | 'inquire'; label: string }[] = [
-    { id: 'gallery', label: 'Gallery' },
-    { id: 'stories', label: 'Stories' },
-    { id: 'archive', label: savedCount > 0 ? `Archive (${savedCount})` : 'Archive' },
-    { id: 'inquire', label: 'Inquire' },
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const navItems: { label: string; action: () => void }[] = [
+    { label: 'Stories', action: () => onJumpToSection('stories') },
+    { label: 'Portfolio', action: () => onJumpToSection('portfolio') },
+    { label: 'Services', action: () => onJumpToSection('services') },
+    { label: 'About', action: () => onJumpToSection('about') },
+    {
+      label: savedCount > 0 ? `Saved (${savedCount})` : 'Archive',
+      action: onOpenArchive,
+    },
   ];
 
-  const handleSelect = (id: 'gallery' | 'stories' | 'archive' | 'inquire') => {
+  const handleSelect = (fn: () => void) => {
     setMobileOpen(false);
-    onNavigate(id);
+    fn();
   };
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-30 border-b transition-colors duration-200 ${
-        isLight
-          ? 'bg-[#e7e2d9]/92 text-[#161518] border-[#161518]/12'
-          : 'bg-[#0c0b0e]/88 text-[#f5f2eb] border-[#f5f2eb]/12'
+      className={`sticky top-0 left-0 right-0 z-30 border-b transition-colors duration-200 ${
+        scrolled
+          ? 'bg-white border-[#e4e4e0]'
+          : 'bg-white border-[#ecece8]'
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-8 px-5 md:px-10">
         {/* Zone 1: Single-line brand wordmark */}
         <button
           type="button"
-          onClick={() => handleSelect('gallery')}
-          className="font-display text-2xl font-medium tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
+          onClick={() => handleSelect(() => window.scrollTo({ top: 0, behavior: 'smooth' }))}
+          className="font-display text-[25px] font-medium tracking-[-0.015em] text-[#0a0a0a] whitespace-nowrap shrink-0 cursor-pointer"
         >
           Atelier Solène
         </button>
 
-        {/* Zone 2: 4 clean single-line navigation links */}
-        <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-sm">
-          {navItems.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelect(item.id)}
-                className={`relative py-1 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
-                  isLight
-                    ? isActive
-                      ? 'text-[#161518] font-medium'
-                      : 'text-[#4e4a44] hover:text-[#161518]'
-                    : isActive
-                      ? 'text-[#f5f2eb] font-medium'
-                      : 'text-[#a8a298] hover:text-[#f5f2eb]'
-                }`}
-              >
-                {item.label}
-                {isActive && (
-                  <span
-                    className={`absolute left-0 right-0 -bottom-[2px] h-[1.5px] ${
-                      isLight ? 'bg-[#8f6f36]' : 'bg-[#c9a66b]'
-                    }`}
-                  />
-                )}
-              </button>
-            );
-          })}
+        {/* Zone 2: Clean single-line editorial navigation links */}
+        <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-[13px] text-[#52524e]">
+          {navItems.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={() => handleSelect(item.action)}
+              className="group relative py-1 whitespace-nowrap shrink-0 transition-colors hover:text-[#0a0a0a] cursor-pointer"
+            >
+              <span>{item.label}</span>
+              <span className="absolute left-0 right-0 bottom-0 h-[1px] origin-left scale-x-0 bg-[#0a0a0a] transition-transform duration-200 group-hover:scale-x-100" />
+            </button>
+          ))}
         </nav>
 
-        {/* Zone 3: Primary action + compact mobile menu trigger */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Single crisp primary action + mobile menu button */}
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={onBookDate}
-            className={`rounded-sm px-4 py-2 text-xs font-medium tracking-wide whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
-              isLight
-                ? 'bg-[#161518] text-[#f5f2eb] hover:bg-[#2c2a30]'
-                : 'bg-[#c9a66b] text-[#0c0b0e] hover:bg-[#d8b880]'
-            }`}
+            onClick={() => handleSelect(onInquire)}
+            className="h-9 bg-[#0a0a0a] px-4 text-xs font-medium tracking-wide text-white transition-colors hover:bg-[#2a2a28] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Book Date
+            Inquire
           </button>
 
           <button
@@ -101,11 +83,7 @@ export function TopBar({
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className={`flex h-10 w-10 items-center justify-center rounded-sm border md:hidden cursor-pointer ${
-              isLight
-                ? 'border-[#161518]/18 text-[#161518]'
-                : 'border-[#f5f2eb]/18 text-[#f5f2eb]'
-            }`}
+            className="flex h-10 w-10 items-center justify-center border border-[#d8d8d3] text-[#0a0a0a] md:hidden cursor-pointer"
           >
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
@@ -114,29 +92,14 @@ export function TopBar({
 
       {/* Mobile navigation drawer */}
       {mobileOpen && (
-        <nav
-          aria-label="Mobile"
-          className={`border-t px-5 py-3 md:hidden ${
-            isLight
-              ? 'bg-[#e7e2d9] border-[#161518]/12'
-              : 'bg-[#121115] border-[#f5f2eb]/12'
-          }`}
-        >
-          <div className="flex flex-col gap-1">
+        <nav aria-label="Mobile" className="border-t border-[#e4e4e0] bg-white px-5 py-3 md:hidden">
+          <div className="flex flex-col divide-y divide-[#f0f0ec]">
             {navItems.map((item) => (
               <button
-                key={item.id}
+                key={item.label}
                 type="button"
-                onClick={() => handleSelect(item.id)}
-                className={`flex h-11 items-center justify-between px-2 text-left text-sm cursor-pointer ${
-                  isLight
-                    ? activeSection === item.id
-                      ? 'text-[#161518] font-medium'
-                      : 'text-[#4e4a44]'
-                    : activeSection === item.id
-                      ? 'text-[#c9a66b] font-medium'
-                      : 'text-[#c2bbb0]'
-                }`}
+                onClick={() => handleSelect(item.action)}
+                className="flex h-12 items-center justify-between text-left text-sm text-[#0a0a0a] cursor-pointer"
               >
                 <span>{item.label}</span>
               </button>

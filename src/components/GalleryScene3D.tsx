@@ -40,6 +40,8 @@ interface GalleryScene3DProps {
   onSelectPhoto: (index: number) => void;
   onWebGLUnavailable: () => void;
   onToggleMode?: () => void;
+  useExternalProgress?: boolean;
+  monochrome?: boolean;
 }
 
 interface FrameRig {
@@ -59,6 +61,8 @@ interface FrameRig {
   shadowMesh: THREE.Mesh;
   titleMesh: THREE.Mesh;
   titleMat: THREE.MeshBasicMaterial;
+  colorTex: THREE.Texture | null;
+  bwTex: THREE.Texture | null;
   dimsW: number;
   dimsH: number;
   frameDepth: number;
@@ -100,6 +104,46 @@ function createCrystalPrismGeometry(height: number, radius: number): THREE.Buffe
   return geo;
 }
 
+function createMonochromeTexture(
+  sourceTex: THREE.Texture,
+  maxAnisotropy: number
+): THREE.CanvasTexture | null {
+  try {
+    const img = sourceTex.image as HTMLImageElement | ImageBitmap | undefined;
+    if (!img || !('width' in img) || !img.width || !img.height) return null;
+    const maxDim = 1024;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img as CanvasImageSource, 0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      // Classic silver-gelatin luminance + gentle editorial contrast curve
+      let lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+      lum = Math.max(0, Math.min(1, (lum - 0.5) * 1.14 + 0.5));
+      const v = Math.round(lum * 255);
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAnisotropy;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    return tex;
+  } catch {
+    return null;
+  }
+}
+
 export function GalleryScene3D({
   photos,
   frameConfig,
@@ -110,6 +154,8 @@ export function GalleryScene3D({
   onSelectPhoto,
   onWebGLUnavailable,
   onToggleMode,
+  useExternalProgress = false,
+  monochrome = false,
 }: GalleryScene3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
 
@@ -130,16 +176,21 @@ export function GalleryScene3D({
     interactionMode,
     photos,
     frameConfig,
+    useExternalProgress,
+    monochrome,
   });
   stateRef.current = {
     interactionMode,
     photos,
     frameConfig,
+    useExternalProgress,
+    monochrome,
   };
 
   const apiRef = useRef<{
     setMode: (mode: InteractionMode) => void;
     setFrameConfig: (config: FrameConfig) => void;
+    setMonochrome: (enabled: boolean) => void;
     notifyScroll: () => void;
     resetOrbit: () => void;
   } | null>(null);
@@ -186,9 +237,9 @@ export function GalleryScene3D({
     const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), isSoftwareGl ? 2 : 8);
 
     const scene = new THREE.Scene();
-    const obsidianBg = 0x0c0b0e;
-    scene.background = new THREE.Color(obsidianBg);
-    scene.fog = new THREE.FogExp2(obsidianBg, 0.022);
+    const galleryWhiteBg = 0xf6f6f4;
+    scene.background = new THREE.Color(galleryWhiteBg);
+    scene.fog = new THREE.FogExp2(galleryWhiteBg, 0.018);
 
     // Studio environment map for rich brushed gold & crystal prism reflections
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -222,9 +273,9 @@ export function GalleryScene3D({
     controls.target.set(initCam.lookAt.x, initCam.lookAt.y, initCam.lookAt.z);
     controls.update();
 
-    // Editorial dark obsidian & warm gold studio lighting rig
-    const keyLight = new THREE.DirectionalLight(0xffe6c4, 1.4);
-    keyLight.position.set(8, 14, 10);
+    // Bright architectural white gallery studio lighting rig
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
+    keyLight.position.set(8, 16, 10);
     keyLight.castShadow = !isSoftwareGl;
     if (!isSoftwareGl) {
       keyLight.shadow.mapSize.set(1024, 1024);
@@ -235,15 +286,15 @@ export function GalleryScene3D({
     }
     scene.add(keyLight);
 
-    const hemiLight = new THREE.HemisphereLight(0x7c8ca3, 0x16120d, 0.34);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xd8d8d2, 0.92);
     hemiLight.position.set(0, 24, -48);
     scene.add(hemiLight);
 
-    const rimLight = new THREE.DirectionalLight(0xd9b372, 1.1);
+    const rimLight = new THREE.DirectionalLight(0xeaeae6, 0.65);
     rimLight.position.set(-10, 8, -4);
     scene.add(rimLight);
 
-    const heroSpotLight = new THREE.PointLight(0xffdcb0, 1.4, 24, 2);
+    const heroSpotLight = new THREE.PointLight(0xffffff, 0.9, 24, 2);
     heroSpotLight.position.set(initCam.position.x, initCam.position.y + 2.2, initCam.position.z - 2.0);
     scene.add(heroSpotLight);
 
@@ -274,12 +325,12 @@ export function GalleryScene3D({
       new THREE.MeshStandardMaterial({
         map: floorTextures.map,
         bumpMap: floorTextures.bumpMap,
-        bumpScale: 0.016,
+        bumpScale: 0.012,
         roughnessMap: floorTextures.roughnessMap,
-        roughness: 0.92,
-        metalness: 0.06,
-        envMapIntensity: 0.08,
-        color: 0x242220,
+        roughness: 0.88,
+        metalness: 0.02,
+        envMapIntensity: 0.14,
+        color: 0xffffff,
       })
     );
 
@@ -294,21 +345,21 @@ export function GalleryScene3D({
       })
     );
 
-    // Dedicated gold sculptural material (stays warm antique gold regardless of frame finish)
+    // Sculptural jet black & brushed chrome materials matching the white & black museum aesthetic
     const sculptureGoldMat = register(
       new THREE.MeshPhysicalMaterial({
-        color: 0xdfc082,
-        metalness: 0.96,
-        roughness: 0.16,
-        clearcoat: 0.35,
+        color: 0x171717,
+        metalness: 0.65,
+        roughness: 0.24,
+        clearcoat: 0.45,
       })
     );
 
     const brassInlayMat = register(
       new THREE.MeshStandardMaterial({
-        color: 0xc9a66b,
-        metalness: 0.92,
-        roughness: 0.22,
+        color: 0xa8a8a2,
+        metalness: 0.25,
+        roughness: 0.58,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
@@ -317,9 +368,9 @@ export function GalleryScene3D({
 
     const walnutMaterial = register(
       new THREE.MeshStandardMaterial({
-        color: 0x1b1815,
-        roughness: 0.78,
-        metalness: 0.06,
+        color: 0x1c1c1a,
+        roughness: 0.72,
+        metalness: 0.08,
       })
     );
 
@@ -329,26 +380,26 @@ export function GalleryScene3D({
       new THREE.MeshStandardMaterial({
         map: initMat.useLinenTexture ? matboardTex : null,
         color: new THREE.Color(initMat.color),
-        roughness: 0.92,
+        roughness: 0.94,
         metalness: 0.0,
-        envMapIntensity: 0.1,
+        envMapIntensity: 0.08,
       })
     );
 
     const crystalMaterial = register(
       new THREE.MeshPhysicalMaterial({
-        color: 0xf7f2e8,
-        emissive: 0x4a3920,
-        emissiveIntensity: 0.28,
-        metalness: 0.12,
-        roughness: 0.08,
-        transmission: isSoftwareGl ? 0 : 0.82,
+        color: 0xe8e8e4,
+        emissive: 0x1a1a1a,
+        emissiveIntensity: 0.06,
+        metalness: 0.15,
+        roughness: 0.1,
+        transmission: isSoftwareGl ? 0 : 0.76,
         transparent: true,
-        opacity: isSoftwareGl ? 0.56 : 1,
-        ior: 1.65,
-        thickness: 0.65,
+        opacity: isSoftwareGl ? 0.52 : 1,
+        ior: 1.55,
+        thickness: 0.6,
         clearcoat: 1.0,
-        envMapIntensity: 1.25,
+        envMapIntensity: 1.15,
       })
     );
 
@@ -406,19 +457,19 @@ export function GalleryScene3D({
       new THREE.MeshBasicMaterial({
         map: contactShadowTex,
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.2,
         depthWrite: false,
       })
     );
 
-    // 0. Arrival Hero Centerpiece
+    // 0. Arrival Hero Centerpiece (floats cleanly above Danilo & Sharon editorial headline)
     const heroRingsGroup = new THREE.Group();
-    heroRingsGroup.position.set(0, 2.75, 0.8);
+    heroRingsGroup.position.set(0, 3.68, 0.8);
     const heroR1 = new THREE.Mesh(ringLargeGeo, sculptureGoldMat);
     heroR1.rotation.set(0.35, 0.45, 0);
     heroRingsGroup.add(heroR1);
 
-    const heroR2 = new THREE.Mesh(ringMedGeo, brassInlayMat);
+    const heroR2 = new THREE.Mesh(ringMedGeo, sculptureGoldMat);
     heroR2.position.set(0.38, 0.12, 0.05);
     heroR2.rotation.set(-0.4, -0.55, 0.2);
     heroRingsGroup.add(heroR2);
@@ -527,14 +578,14 @@ export function GalleryScene3D({
       innerRotators: [fRing1, fRing2, fPrism],
     });
 
-    // Instanced subtle golden dust motes floating along the full 12-chapter corridor
-    const moteCount = 160;
-    const moteGeo = register(new THREE.SphereGeometry(0.022, 6, 6));
+    // Minimalist matte black dust motes floating through the white gallery corridor
+    const moteCount = 140;
+    const moteGeo = register(new THREE.SphereGeometry(0.018, 6, 6));
     const moteMat = register(
       new THREE.MeshBasicMaterial({
-        color: 0xe6c88d,
+        color: 0x222222,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.2,
       })
     );
     const moteMesh = new THREE.InstancedMesh(moteGeo, moteMat, moteCount);
@@ -561,8 +612,8 @@ export function GalleryScene3D({
     placeholderCanvas.height = 64;
     const pCtx = placeholderCanvas.getContext('2d')!;
     const pGrad = pCtx.createLinearGradient(0, 0, 64, 64);
-    pGrad.addColorStop(0, '#2a2622');
-    pGrad.addColorStop(1, '#141216');
+    pGrad.addColorStop(0, '#eeeeea');
+    pGrad.addColorStop(1, '#e1e1dc');
     pCtx.fillStyle = pGrad;
     pCtx.fillRect(0, 0, 64, 64);
     const placeholderTex = register(new THREE.CanvasTexture(placeholderCanvas));
@@ -630,11 +681,11 @@ export function GalleryScene3D({
           map: placeholderTex,
           emissiveMap: placeholderTex,
           emissive: new THREE.Color(0xffffff),
-          emissiveIntensity: 0.56,
+          emissiveIntensity: 0.22,
           color: 0xffffff,
-          roughness: 0.72,
+          roughness: 0.8,
           metalness: 0.0,
-          envMapIntensity: 0.08,
+          envMapIntensity: 0.05,
         })
       );
       const photoGeo = register(new THREE.PlaneGeometry(dims.width, dims.height));
@@ -643,7 +694,7 @@ export function GalleryScene3D({
 
       const haloMat = register(
         new THREE.MeshBasicMaterial({
-          color: 0xc9a66b,
+          color: 0x0a0a0a,
           transparent: true,
           opacity: 0,
           side: THREE.DoubleSide,
@@ -715,6 +766,8 @@ export function GalleryScene3D({
         shadowMesh,
         titleMesh,
         titleMat,
+        colorTex: null,
+        bwTex: null,
         dimsW: dims.width,
         dimsH: dims.height,
         frameDepth,
@@ -736,8 +789,13 @@ export function GalleryScene3D({
           tex.minFilter = THREE.LinearMipmapLinearFilter;
           tex.magFilter = THREE.LinearFilter;
           register(tex);
-          photoMaterial.map = tex;
-          photoMaterial.emissiveMap = tex;
+          const bwTex = createMonochromeTexture(tex, maxAnisotropy);
+          if (bwTex) register(bwTex);
+          rig.colorTex = tex;
+          rig.bwTex = bwTex;
+          const activeTex = stateRef.current.monochrome && bwTex ? bwTex : tex;
+          photoMaterial.map = activeTex;
+          photoMaterial.emissiveMap = activeTex;
           photoMaterial.needsUpdate = true;
           loadedTextureCount += 1;
           document.body.dataset.loadedTextures = String(loadedTextureCount);
@@ -803,19 +861,19 @@ export function GalleryScene3D({
 
       // Arrival centerpiece lifts & scales cleanly out before Chapter 01 (1/11 ≈ 0.091)
       const heroFade = 1 - Math.min(1, Math.max(0, (progress - 0.015) / 0.06));
-      heroRingsGroup.scale.setScalar(Math.max(0.01, heroFade));
+      heroRingsGroup.scale.setScalar(Math.max(0.01, heroFade * 0.82));
       heroRingsGroup.visible = heroFade > 0.02;
       heroFloorShadow.visible = heroFade > 0.02;
       const heroExitLift = (1 - heroFade) * 1.4;
       if (!isSoftwareGl && !prefersReducedMotion) {
         heroRingsGroup.rotation.y = elapsedSec * 0.28 + progress * Math.PI * 2.2;
-        heroRingsGroup.position.y = 2.75 + heroExitLift + Math.sin(elapsedSec * 0.9) * 0.05;
+        heroRingsGroup.position.y = 3.72 + heroExitLift + Math.sin(elapsedSec * 0.9) * 0.05;
         heroCrystalCore.rotation.y = -elapsedSec * 0.5;
         moteMesh.rotation.y = Math.sin(elapsedSec * 0.08) * 0.08;
         keepAnimating = true;
       } else {
         heroRingsGroup.rotation.y = 0.45 + progress * Math.PI * 2.2;
-        heroRingsGroup.position.y = 2.75 + heroExitLift;
+        heroRingsGroup.position.y = 3.72 + heroExitLift;
       }
 
       // Assemble frames & drive floating 3D parallax chapter title planes
@@ -1007,6 +1065,19 @@ export function GalleryScene3D({
       requestRender();
     };
 
+    const setMonochrome = (enabled: boolean) => {
+      for (const rig of frameRigs) {
+        const nextTex = enabled && rig.bwTex ? rig.bwTex : rig.colorTex;
+        if (nextTex) {
+          rig.photoMaterial.map = nextTex;
+          rig.photoMaterial.emissiveMap = nextTex;
+          rig.photoMaterial.needsUpdate = true;
+        }
+      }
+      document.body.dataset.filmMode = enabled ? 'bw' : 'color';
+      requestRender();
+    };
+
     const resetOrbit = () => {
       const mobileNow = (container?.clientWidth || window.innerWidth) < 768;
       const camState = evaluateScrollCamera(smoothProgress, mobileNow);
@@ -1019,21 +1090,27 @@ export function GalleryScene3D({
     apiRef.current = {
       setMode,
       setFrameConfig,
+      setMonochrome,
       notifyScroll: requestRender,
       resetOrbit,
     };
 
     setFrameConfig(currentFrameConfig);
+    setMonochrome(stateRef.current.monochrome);
 
     const onScroll = () => {
-      const doc = document.documentElement;
-      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const raw = window.scrollY / maxScroll;
-      targetScrollProgressRef.current = Math.max(0, Math.min(1, raw));
+      if (!stateRef.current.useExternalProgress) {
+        const doc = document.documentElement;
+        const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const raw = window.scrollY / maxScroll;
+        targetScrollProgressRef.current = Math.max(0, Math.min(1, raw));
+      }
       requestRender();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    if (!stateRef.current.useExternalProgress) {
+      onScroll();
+    }
 
     let downX = 0;
     let downY = 0;
@@ -1153,6 +1230,10 @@ export function GalleryScene3D({
   useEffect(() => {
     apiRef.current?.setFrameConfig(frameConfig);
   }, [frameConfig]);
+
+  useEffect(() => {
+    apiRef.current?.setMonochrome(monochrome);
+  }, [monochrome]);
 
   useEffect(() => {
     if (resetOrbitTrigger > 0) {

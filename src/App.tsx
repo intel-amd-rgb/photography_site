@@ -11,17 +11,17 @@ import {
 import { SCROLL_CHAPTERS } from './utils/scrollChoreography';
 import { GalleryScene3D, type InteractionMode } from './components/GalleryScene3D';
 import { ScrollChapters } from './components/ScrollChapters';
-import { TopBar } from './components/TopBar';
+import { MinimalHeader } from './components/MinimalHeader';
+import { MenuOverlay } from './components/MenuOverlay';
 import { BottomDock } from './components/BottomDock';
 import { FrameStudioPanel } from './components/FrameStudioPanel';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { ArchiveDrawer } from './components/ArchiveDrawer';
-import { StoriesDrawer } from './components/StoriesDrawer';
 import { InquiryModal } from './components/InquiryModal';
 
 const FAVORITES_KEY = 'atelier_solene_favorites_v1';
 const INQUIRIES_KEY = 'atelier_solene_inquiries_v1';
-const FRAME_CONFIG_KEY = 'atelier_solene_frame_config_v1';
+const FRAME_CONFIG_KEY = 'atelier_solene_frame_config_v2';
 
 function readStoredJson<T>(key: string, fallback: T): T {
   try {
@@ -38,10 +38,10 @@ export default function App() {
   const [resetOrbitTrigger, setResetOrbitTrigger] = useState(0);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [frameStudioOpen, setFrameStudioOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [monochrome, setMonochrome] = useState(true);
 
-  const [activeOverlay, setActiveOverlay] = useState<'none' | 'stories' | 'archive' | 'inquire'>(
-    'none'
-  );
+  const [activeOverlay, setActiveOverlay] = useState<'none' | 'archive' | 'inquire'>('none');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [inquiryNote, setInquiryNote] = useState('');
   const [inquiryEventType, setInquiryEventType] = useState<CelebrationEventType>('Wedding');
@@ -84,18 +84,16 @@ export default function App() {
   }, [frameConfig]);
 
   useEffect(() => {
-    document.body.dataset.overlay = activeOverlay;
-  }, [activeOverlay]);
-
-  // Prevent background page scrolling while exploring freely in 3D orbit or when modal/archive is open
-  useEffect(() => {
     const lockScroll =
-      interactionMode === 'orbit' || activeOverlay !== 'none' || lightboxIndex !== null;
+      interactionMode === 'orbit' ||
+      menuOpen ||
+      activeOverlay !== 'none' ||
+      lightboxIndex !== null;
     document.documentElement.style.overflow = lockScroll ? 'hidden' : '';
     return () => {
       document.documentElement.style.overflow = '';
     };
-  }, [interactionMode, activeOverlay, lightboxIndex]);
+  }, [interactionMode, menuOpen, activeOverlay, lightboxIndex]);
 
   const handleToggleFavorite = useCallback((id: string) => {
     setFavorites((prev) => toggleFavoriteId(prev, id));
@@ -108,6 +106,8 @@ export default function App() {
   const handleJumpToChapter = useCallback((chapterIndex: number) => {
     const safeIdx = Math.max(0, Math.min(SCROLL_CHAPTERS.length - 1, chapterIndex));
     setActiveOverlay('none');
+    setMenuOpen(false);
+    setFrameStudioOpen(false);
     setInteractionMode('scroll');
     const el = document.getElementById(`chapter-${safeIdx}`);
     if (el) {
@@ -130,32 +130,14 @@ export default function App() {
   );
 
   const handleToggleMode = useCallback(() => {
+    setMenuOpen(false);
     setInteractionMode((prev) => (prev === 'scroll' ? 'orbit' : 'scroll'));
   }, []);
-
-  const handleNavigate = useCallback(
-    (section: 'gallery' | 'stories' | 'archive' | 'inquire') => {
-      setLightboxIndex(null);
-      setFrameStudioOpen(false);
-      if (section === 'gallery') {
-        setActiveOverlay('none');
-      } else {
-        setActiveOverlay(section);
-      }
-    },
-    []
-  );
-
-  const handleFocusPhotoFromOverlay = useCallback(
-    (photoIndex: number) => {
-      handleJumpToChapter(photoIndex + 1);
-    },
-    [handleJumpToChapter]
-  );
 
   const handleBookFromLightbox = useCallback((photo: WeddingPhoto) => {
     setLightboxIndex(null);
     setFrameStudioOpen(false);
+    setMenuOpen(false);
     setInquiryEventType(photo.eventType);
     setInquiryNote(`Inspired by "${photo.title}" (${photo.eventType} · ${photo.location}). `);
     setActiveOverlay('inquire');
@@ -166,33 +148,48 @@ export default function App() {
     activeChapter.kind === 'intro'
       ? 'Arrival · Atelier Solène'
       : activeChapter.kind === 'finale'
-        ? 'Finale · Reserve Your Date'
+        ? 'Contact · Dear Atelier Solène,'
         : `${activeChapter.index} · ${WEDDING_PHOTOS[activeChapter.photoIndex ?? 0]?.title ?? ''}`;
 
-  const activeNavSection = activeOverlay === 'none' ? 'gallery' : activeOverlay;
   const frameSummary = formatFrameConfigSummary(frameConfig);
 
   return (
-    <main className="relative min-h-[100dvh] w-full bg-[#0c0b0e] text-[#f5f2eb]">
-      {/* Fixed 3-Zone Obsidian & Gold Top Bar */}
-      <TopBar
-        lightingMood="gallery"
-        activeSection={activeNavSection}
-        savedCount={favorites.length}
-        onNavigate={handleNavigate}
-        onBookDate={() => {
-          setInquiryEventType('Wedding');
-          setInquiryNote('');
+    <main className="relative min-h-[100dvh] w-full bg-[#f6f6f4] text-[#0a0a0a]">
+      {/* Danilo & Sharon Minimal Header (Wordmark + MENU only) */}
+      <MinimalHeader
+        menuOpen={menuOpen}
+        onLogoClick={() => handleJumpToChapter(0)}
+        onToggleMenu={() => {
           setFrameStudioOpen(false);
-          setActiveOverlay('inquire');
+          setActiveOverlay('none');
+          setMenuOpen((prev) => !prev);
         }}
       />
 
-      {/* Persistent Fixed Scroll-Choreographed 3D WebGL Stage */}
+      {/* Fullscreen MENU Drawer */}
+      {menuOpen && (
+        <MenuOverlay
+          photos={WEDDING_PHOTOS}
+          savedCount={favorites.length}
+          onClose={() => setMenuOpen(false)}
+          onJumpToChapter={handleJumpToChapter}
+          onOpenArchive={() => setActiveOverlay('archive')}
+          onOpenFrameStudio={() => setFrameStudioOpen(true)}
+          onOpenInquiry={() => {
+            setInquiryEventType('Wedding');
+            setInquiryNote('');
+            setActiveOverlay('inquire');
+          }}
+          onToggleOrbit={() => setInteractionMode('orbit')}
+        />
+      )}
+
+      {/* Persistent Pure White & Jet Black 3D WebGL Scroll Stage */}
       {!webglUnavailable && (
         <GalleryScene3D
           photos={WEDDING_PHOTOS}
           frameConfig={frameConfig}
+          monochrome={monochrome}
           interactionMode={interactionMode}
           targetScrollProgressRef={targetScrollProgressRef}
           resetOrbitTrigger={resetOrbitTrigger}
@@ -203,13 +200,13 @@ export default function App() {
         />
       )}
 
-      {/* Native Scrollable Story Chapters (Arrival -> 01..10 -> Finale) */}
+      {/* Danilo & Sharon Minimal Typography Floating Over the 3D Journey */}
       {!webglUnavailable && (
         <ScrollChapters
           photos={WEDDING_PHOTOS}
           favorites={favorites}
           activeChapterIndex={activeChapterIndex}
-          hiddenForOrbit={interactionMode === 'orbit' || activeOverlay !== 'none'}
+          hiddenForOrbit={interactionMode === 'orbit' || menuOpen || activeOverlay !== 'none'}
           onJumpToChapter={handleJumpToChapter}
           onInspectPhoto={(idx) => setLightboxIndex(idx)}
           onToggleFavorite={handleToggleFavorite}
@@ -219,12 +216,15 @@ export default function App() {
             setFrameStudioOpen(false);
             setActiveOverlay('inquire');
           }}
-          onExplore3D={() => setInteractionMode('orbit')}
+          onExplore3D={() => {
+            setMenuOpen(false);
+            setInteractionMode('orbit');
+          }}
         />
       )}
 
-      {/* Live 3D Frame & Mat Customizer Panel */}
-      {!webglUnavailable && activeOverlay === 'none' && lightboxIndex === null && frameStudioOpen && (
+      {/* Live Frame & Mat Studio Customizer */}
+      {!webglUnavailable && !menuOpen && activeOverlay === 'none' && lightboxIndex === null && frameStudioOpen && (
         <FrameStudioPanel
           config={frameConfig}
           onChange={setFrameConfig}
@@ -232,16 +232,18 @@ export default function App() {
         />
       )}
 
-      {/* Sleek Bottom Control Bar (Explore in 3D / Frame Studio / Step / Archive) */}
-      {!webglUnavailable && activeOverlay === 'none' && (
+      {/* Minimal White & Black Bottom 3D Control Dock */}
+      {!webglUnavailable && !menuOpen && activeOverlay === 'none' && (
         <BottomDock
           interactionMode={interactionMode}
           frameStudioOpen={frameStudioOpen}
+          monochrome={monochrome}
           activeChapterIndex={activeChapterIndex}
           totalChapters={SCROLL_CHAPTERS.length}
           chapterLabel={chapterLabel}
           onToggleMode={handleToggleMode}
           onToggleFrameStudio={() => setFrameStudioOpen((prev) => !prev)}
+          onToggleMonochrome={() => setMonochrome((prev) => !prev)}
           onStepChapter={handleStepChapter}
           onResetOrbit={() => setResetOrbitTrigger((n) => n + 1)}
           onOpenArchive={() => {
@@ -251,37 +253,33 @@ export default function App() {
         />
       )}
 
-      {/* Stories Index Side Drawer */}
-      {activeOverlay === 'stories' && (
-        <StoriesDrawer
-          photos={WEDDING_PHOTOS}
-          onClose={() => setActiveOverlay('none')}
-          onSelectStory={handleFocusPhotoFromOverlay}
-        />
-      )}
-
-      {/* Full Grid Archive (with Weddings, Engagements, Birthdays & Saved filters) */}
+      {/* Full Grid Archive Drawer */}
       {(activeOverlay === 'archive' || webglUnavailable) && (
         <ArchiveDrawer
           photos={WEDDING_PHOTOS}
           favorites={favorites}
-          isFallbackMode={webglUnavailable}
+          monochrome={monochrome}
           onClose={() => setActiveOverlay('none')}
           onToggleSave={handleToggleFavorite}
           onInspectPhoto={(index) => setLightboxIndex(index)}
-          onFocusIn3D={handleFocusPhotoFromOverlay}
+          onOpen3DGallery={() => {
+            setActiveOverlay('none');
+            setInteractionMode('orbit');
+          }}
         />
       )}
 
-      {/* Fullscreen Photograph Lightbox with Live Custom Frame Preview */}
+      {/* Fullscreen Photograph Lightbox with Live Frame & B&W Preview */}
       {lightboxIndex !== null && (
         <PhotoLightbox
           photo={WEDDING_PHOTOS[lightboxIndex]}
           frameConfig={frameConfig}
+          monochrome={monochrome}
           isSaved={favorites.includes(WEDDING_PHOTOS[lightboxIndex].id)}
           totalCount={WEDDING_PHOTOS.length}
           currentIndex={lightboxIndex}
           onFrameConfigChange={setFrameConfig}
+          onToggleMonochrome={setMonochrome}
           onClose={() => setLightboxIndex(null)}
           onPrev={() =>
             setLightboxIndex((prev) => wrapIndex((prev ?? 0) - 1, WEDDING_PHOTOS.length))
@@ -294,7 +292,7 @@ export default function App() {
         />
       )}
 
-      {/* Event-Aware Booking Inquiry Modal */}
+      {/* Danilo & Sharon "Dear Atelier Solène," Inquiry Modal */}
       {activeOverlay === 'inquire' && (
         <InquiryModal
           initialNote={inquiryNote}
