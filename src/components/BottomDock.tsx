@@ -12,13 +12,11 @@ import type { InteractionMode } from './GalleryScene3D';
 interface BottomDockProps {
   interactionMode: InteractionMode;
   frameStudioOpen: boolean;
-  monochrome: boolean;
   activeChapterIndex: number;
   totalChapters: number;
   chapterLabel: string;
   onToggleMode: () => void;
   onToggleFrameStudio: () => void;
-  onToggleMonochrome: () => void;
   onStepChapter: (delta: number) => void;
   onResetOrbit: () => void;
   onOpenArchive: () => void;
@@ -27,13 +25,11 @@ interface BottomDockProps {
 export function BottomDock({
   interactionMode,
   frameStudioOpen,
-  monochrome,
   activeChapterIndex,
   totalChapters,
   chapterLabel,
   onToggleMode,
   onToggleFrameStudio,
-  onToggleMonochrome,
   onStepChapter,
   onResetOrbit,
   onOpenArchive,
@@ -72,20 +68,6 @@ export function BottomDock({
         >
           <SlidersHorizontal size={13} />
           <span className="hidden sm:inline">Frames</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleMonochrome}
-          aria-pressed={monochrome}
-          aria-label={monochrome ? 'Switch 3D frames to color' : 'Switch 3D frames to black and white'}
-          className={`flex h-8 items-center border px-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer sm:h-9 sm:px-2.5 ${
-            monochrome
-              ? 'border-[#0a0a0a] bg-[#0a0a0a] text-white'
-              : 'border-[#d8d8d3] text-[#52524e] hover:border-[#0a0a0a] hover:text-[#0a0a0a]'
-          }`}
-        >
-          <span>{monochrome ? 'B&W' : 'Color'}</span>
         </button>
       </div>
 

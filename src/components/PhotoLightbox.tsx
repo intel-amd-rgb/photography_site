@@ -14,12 +14,10 @@ import {
 interface PhotoLightboxProps {
   photo: WeddingPhoto;
   frameConfig: FrameConfig;
-  monochrome: boolean;
   isSaved: boolean;
   totalCount: number;
   currentIndex: number;
   onFrameConfigChange: (next: FrameConfig) => void;
-  onToggleMonochrome: (next: boolean) => void;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -30,12 +28,10 @@ interface PhotoLightboxProps {
 export function PhotoLightbox({
   photo,
   frameConfig,
-  monochrome,
   isSaved,
   totalCount,
   currentIndex,
   onFrameConfigChange,
-  onToggleMonochrome,
   onClose,
   onPrev,
   onNext,
@@ -105,9 +101,7 @@ export function PhotoLightbox({
                 alt={photo.alt}
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className={`block max-h-[46vh] w-auto max-w-full object-contain transition-all duration-300 lg:max-h-[64vh] ${
-                  monochrome ? 'grayscale contrast-[1.08]' : ''
-                }`}
+                className="block max-h-[46vh] w-auto max-w-full object-contain transition-all duration-300 lg:max-h-[64vh]"
               />
             </div>
           )}
@@ -154,36 +148,8 @@ export function PhotoLightbox({
 
             <p className="mt-4 text-sm leading-relaxed text-[#52524e]">{photo.story}</p>
 
-            {/* Color / B&W toggle */}
-            <div className="mt-5 flex gap-1.5 border-t border-[#ecece8] pt-4">
-              <button
-                type="button"
-                aria-pressed={!monochrome}
-                onClick={() => onToggleMonochrome(false)}
-                className={`h-8 flex-1 border text-[11px] font-medium transition-colors cursor-pointer ${
-                  !monochrome
-                    ? 'border-[#0a0a0a] bg-[#0a0a0a] text-white'
-                    : 'border-[#d8d8d3] text-[#52524e] hover:border-[#0a0a0a]'
-                }`}
-              >
-                Color
-              </button>
-              <button
-                type="button"
-                aria-pressed={monochrome}
-                onClick={() => onToggleMonochrome(true)}
-                className={`h-8 flex-1 border text-[11px] font-medium transition-colors cursor-pointer ${
-                  monochrome
-                    ? 'border-[#0a0a0a] bg-[#0a0a0a] text-white'
-                    : 'border-[#d8d8d3] text-[#52524e] hover:border-[#0a0a0a]'
-                }`}
-              >
-                Black &amp; White
-              </button>
-            </div>
-
             {/* Quick Inline Custom Frame Controls */}
-            <div className="mt-4 border-t border-[#ecece8] pt-4">
+            <div className="mt-5 border-t border-[#ecece8] pt-4">
               <h3 className="text-xs font-medium text-[#0a0a0a]">Preview Custom Frame</h3>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 {FRAME_FINISH_PRESETS.map((preset) => (

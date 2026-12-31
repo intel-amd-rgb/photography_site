@@ -41,7 +41,6 @@ interface GalleryScene3DProps {
   onWebGLUnavailable: () => void;
   onToggleMode?: () => void;
   useExternalProgress?: boolean;
-  monochrome?: boolean;
 }
 
 interface FrameRig {
@@ -61,8 +60,6 @@ interface FrameRig {
   shadowMesh: THREE.Mesh;
   titleMesh: THREE.Mesh;
   titleMat: THREE.MeshBasicMaterial;
-  colorTex: THREE.Texture | null;
-  bwTex: THREE.Texture | null;
   dimsW: number;
   dimsH: number;
   frameDepth: number;
@@ -104,46 +101,6 @@ function createCrystalPrismGeometry(height: number, radius: number): THREE.Buffe
   return geo;
 }
 
-function createMonochromeTexture(
-  sourceTex: THREE.Texture,
-  maxAnisotropy: number
-): THREE.CanvasTexture | null {
-  try {
-    const img = sourceTex.image as HTMLImageElement | ImageBitmap | undefined;
-    if (!img || !('width' in img) || !img.width || !img.height) return null;
-    const maxDim = 1024;
-    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-    const w = Math.max(1, Math.round(img.width * scale));
-    const h = Math.max(1, Math.round(img.height * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    ctx.drawImage(img as CanvasImageSource, 0, 0, w, h);
-    const imgData = ctx.getImageData(0, 0, w, h);
-    const d = imgData.data;
-    for (let i = 0; i < d.length; i += 4) {
-      // Classic silver-gelatin luminance + gentle editorial contrast curve
-      let lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
-      lum = Math.max(0, Math.min(1, (lum - 0.5) * 1.14 + 0.5));
-      const v = Math.round(lum * 255);
-      d[i] = v;
-      d[i + 1] = v;
-      d[i + 2] = v;
-    }
-    ctx.putImageData(imgData, 0, 0);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = maxAnisotropy;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    return tex;
-  } catch {
-    return null;
-  }
-}
-
 export function GalleryScene3D({
   photos,
   frameConfig,
@@ -155,7 +112,6 @@ export function GalleryScene3D({
   onWebGLUnavailable,
   onToggleMode,
   useExternalProgress = false,
-  monochrome = false,
 }: GalleryScene3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
 
@@ -177,20 +133,17 @@ export function GalleryScene3D({
     photos,
     frameConfig,
     useExternalProgress,
-    monochrome,
   });
   stateRef.current = {
     interactionMode,
     photos,
     frameConfig,
     useExternalProgress,
-    monochrome,
   };
 
   const apiRef = useRef<{
     setMode: (mode: InteractionMode) => void;
     setFrameConfig: (config: FrameConfig) => void;
-    setMonochrome: (enabled: boolean) => void;
     notifyScroll: () => void;
     resetOrbit: () => void;
   } | null>(null);
@@ -766,8 +719,6 @@ export function GalleryScene3D({
         shadowMesh,
         titleMesh,
         titleMat,
-        colorTex: null,
-        bwTex: null,
         dimsW: dims.width,
         dimsH: dims.height,
         frameDepth,
@@ -789,13 +740,8 @@ export function GalleryScene3D({
           tex.minFilter = THREE.LinearMipmapLinearFilter;
           tex.magFilter = THREE.LinearFilter;
           register(tex);
-          const bwTex = createMonochromeTexture(tex, maxAnisotropy);
-          if (bwTex) register(bwTex);
-          rig.colorTex = tex;
-          rig.bwTex = bwTex;
-          const activeTex = stateRef.current.monochrome && bwTex ? bwTex : tex;
-          photoMaterial.map = activeTex;
-          photoMaterial.emissiveMap = activeTex;
+          photoMaterial.map = tex;
+          photoMaterial.emissiveMap = tex;
           photoMaterial.needsUpdate = true;
           loadedTextureCount += 1;
           document.body.dataset.loadedTextures = String(loadedTextureCount);
@@ -1065,19 +1011,6 @@ export function GalleryScene3D({
       requestRender();
     };
 
-    const setMonochrome = (enabled: boolean) => {
-      for (const rig of frameRigs) {
-        const nextTex = enabled && rig.bwTex ? rig.bwTex : rig.colorTex;
-        if (nextTex) {
-          rig.photoMaterial.map = nextTex;
-          rig.photoMaterial.emissiveMap = nextTex;
-          rig.photoMaterial.needsUpdate = true;
-        }
-      }
-      document.body.dataset.filmMode = enabled ? 'bw' : 'color';
-      requestRender();
-    };
-
     const resetOrbit = () => {
       const mobileNow = (container?.clientWidth || window.innerWidth) < 768;
       const camState = evaluateScrollCamera(smoothProgress, mobileNow);
@@ -1090,13 +1023,11 @@ export function GalleryScene3D({
     apiRef.current = {
       setMode,
       setFrameConfig,
-      setMonochrome,
       notifyScroll: requestRender,
       resetOrbit,
     };
 
     setFrameConfig(currentFrameConfig);
-    setMonochrome(stateRef.current.monochrome);
 
     const onScroll = () => {
       if (!stateRef.current.useExternalProgress) {
@@ -1230,10 +1161,6 @@ export function GalleryScene3D({
   useEffect(() => {
     apiRef.current?.setFrameConfig(frameConfig);
   }, [frameConfig]);
-
-  useEffect(() => {
-    apiRef.current?.setMonochrome(monochrome);
-  }, [monochrome]);
 
   useEffect(() => {
     if (resetOrbitTrigger > 0) {

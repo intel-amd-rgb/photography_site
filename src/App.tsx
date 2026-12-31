@@ -39,7 +39,6 @@ export default function App() {
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [frameStudioOpen, setFrameStudioOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [monochrome, setMonochrome] = useState(true);
 
   const [activeOverlay, setActiveOverlay] = useState<'none' | 'archive' | 'inquire'>('none');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -189,7 +188,6 @@ export default function App() {
         <GalleryScene3D
           photos={WEDDING_PHOTOS}
           frameConfig={frameConfig}
-          monochrome={monochrome}
           interactionMode={interactionMode}
           targetScrollProgressRef={targetScrollProgressRef}
           resetOrbitTrigger={resetOrbitTrigger}
@@ -237,13 +235,11 @@ export default function App() {
         <BottomDock
           interactionMode={interactionMode}
           frameStudioOpen={frameStudioOpen}
-          monochrome={monochrome}
           activeChapterIndex={activeChapterIndex}
           totalChapters={SCROLL_CHAPTERS.length}
           chapterLabel={chapterLabel}
           onToggleMode={handleToggleMode}
           onToggleFrameStudio={() => setFrameStudioOpen((prev) => !prev)}
-          onToggleMonochrome={() => setMonochrome((prev) => !prev)}
           onStepChapter={handleStepChapter}
           onResetOrbit={() => setResetOrbitTrigger((n) => n + 1)}
           onOpenArchive={() => {
@@ -258,7 +254,6 @@ export default function App() {
         <ArchiveDrawer
           photos={WEDDING_PHOTOS}
           favorites={favorites}
-          monochrome={monochrome}
           onClose={() => setActiveOverlay('none')}
           onToggleSave={handleToggleFavorite}
           onInspectPhoto={(index) => setLightboxIndex(index)}
@@ -269,17 +264,15 @@ export default function App() {
         />
       )}
 
-      {/* Fullscreen Photograph Lightbox with Live Frame & B&W Preview */}
+      {/* Fullscreen Photograph Lightbox with Live Frame Preview */}
       {lightboxIndex !== null && (
         <PhotoLightbox
           photo={WEDDING_PHOTOS[lightboxIndex]}
           frameConfig={frameConfig}
-          monochrome={monochrome}
           isSaved={favorites.includes(WEDDING_PHOTOS[lightboxIndex].id)}
           totalCount={WEDDING_PHOTOS.length}
           currentIndex={lightboxIndex}
           onFrameConfigChange={setFrameConfig}
-          onToggleMonochrome={setMonochrome}
           onClose={() => setLightboxIndex(null)}
           onPrev={() =>
             setLightboxIndex((prev) => wrapIndex((prev ?? 0) - 1, WEDDING_PHOTOS.length))

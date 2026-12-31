@@ -1,7 +1,7 @@
 import amalfiImg from '../assets/images/wedding_amalfi_sunset_1798699218723.jpg';
 import cathedralImg from '../assets/images/wedding_cathedral_veil_1798699217832.jpg';
 import receptionImg from '../assets/images/wedding_candlelight_reception_1798699219795.jpg';
-import firstDanceImg from '../assets/images/wedding_first_dance_1798699218686.jpg';
+import firstDanceImg from '../assets/images/wedding_first_dance_color_1798703872076.jpg';
 import alpineImg from '../assets/images/wedding_alpine_mist_1798699219839.jpg';
 import champagneImg from '../assets/images/wedding_champagne_dusk_1798699220271.jpg';
 import engagementTerraceImg from '../assets/images/engagement_terrace_proposal_1798700739855.jpg';
@@ -113,7 +113,7 @@ export const WEDDING_PHOTOS: WeddingPhoto[] = [
   {
     id: 'silver-gelatin-waltz',
     index: '04',
-    title: 'First Turn in Black & White',
+    title: 'First Turn Under Chandeliers',
     couple: 'Hannah & Owen',
     location: 'London, England',
     season: 'November',
@@ -122,11 +122,11 @@ export const WEDDING_PHOTOS: WeddingPhoto[] = [
     category: 'Reception',
     aspectRatio: 3 / 4,
     imageUrl: firstDanceImg,
-    alt: 'Black and white fine-art wedding photograph of bride and groom laughing mid-twirl during their first dance beneath grand hall chandeliers',
+    alt: 'Color fine-art wedding photograph of bride and groom laughing mid-twirl during their first dance beneath warm golden ballroom chandeliers',
     story:
-      'Photographed purely in monochrome to preserve the rhythm of tulle, chandelier sparkle, and unguarded laughter echoing between Corinthian columns.',
+      'Captured under warm crystal chandeliers to preserve the golden glow of candlelight, flowing ivory tulle, and unguarded laughter echoing between Corinthian columns.',
     exif: {
-      camera: 'Leica M11 Monochrom',
+      camera: 'Leica M11',
       lens: '35mm Summicron',
       aperture: 'f/2.0',
       shutter: '1/125s',

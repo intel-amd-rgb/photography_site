@@ -187,7 +187,7 @@ export function ScrollChapters({
             </h2>
             <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-[#52524e] md:text-sm">
               Worldwide commissions for weddings, engagements, and milestone evenings—crafted to
-              endure in black, white, and fine-art print.
+              endure in true color and fine-art print.
             </p>
 
             <div className="mt-4 grid grid-cols-2 gap-4 border-y border-[#e4e4e0] py-3.5 md:grid-cols-4">

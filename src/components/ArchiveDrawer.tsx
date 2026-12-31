@@ -6,7 +6,6 @@ import { filterPhotosByCollection, type CollectionFilter } from '../utils/galler
 interface ArchiveDrawerProps {
   photos: WeddingPhoto[];
   favorites: string[];
-  monochrome: boolean;
   onClose: () => void;
   onToggleSave: (id: string) => void;
   onInspectPhoto: (index: number) => void;
@@ -16,7 +15,6 @@ interface ArchiveDrawerProps {
 export function ArchiveDrawer({
   photos,
   favorites,
-  monochrome,
   onClose,
   onToggleSave,
   onInspectPhoto,
@@ -148,9 +146,7 @@ export function ArchiveDrawer({
                             [photo.id]: true,
                           }))
                         }
-                        className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
-                          monochrome ? 'grayscale contrast-[1.08]' : ''
-                        }`}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                     )}
 
